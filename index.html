@@ -158,6 +158,25 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .bt-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
 .bt-table td { padding: 5px 4px; border-bottom: 1px solid #21262d; vertical-align: top; text-align: left; color: #c9d1d9; }
 .bt-table .num { text-align: right; font-family: monospace; white-space: nowrap; }
+.block-synth { background: #13101f; border: 1px solid #a371f7; border-left: 4px solid #a371f7; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; line-height: 1.55; }
+.title-synth { color: #d2a8ff; font-size: 14px; font-weight: 900; margin-bottom: 10px; text-transform: uppercase; }
+.sx-sum { margin: 4px 0; }
+.block-synth details summary { cursor: pointer; color: #58a6ff; font-size: 12px; margin-top: 4px; }
+.sx-chart { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 10px; font-size: 12.5px; line-height: 1.6; }
+.sx-chart > div { margin-bottom: 2px; }
+.sx-day { padding: 3px 0; border-bottom: 1px dashed #21262d; }
+.sx-day.good > b:nth-of-type(2) { color: #3fb950; }
+.sx-day.bad > b:nth-of-type(2) { color: #ff7b72; }
+.sx-form { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 10px; margin-top: 6px; }
+.sx-form-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sx-form-row input, .sx-form-row select { flex: 1 1 110px; min-width: 0; margin: 0; padding: 8px; }
+.sx-form-row button { flex: 0 0 auto; margin: 0; padding: 8px 14px; background: #8957e5; color: #fff; }
+.sx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-top: 6px; }
+.sx-card { container-type: inline-size; background: rgba(163,113,247,0.07); border: 1px solid #30363d; border-radius: 8px; padding: 10px; text-align: center; min-width: 0; }
+.sx-title { color: #d2a8ff; font-size: 12px; font-weight: bold; }
+.sx-main { color: #fff; font-family: monospace; font-size: 15px; font-size: clamp(12px, 5.5cqi, 20px); font-weight: 900; margin: 6px 0 4px; white-space: nowrap; }
+.sx-how { color: #c9d1d9; font-size: 11.5px; line-height: 1.45; }
+.sx-meta { color: #8b949e; font-size: 11px; line-height: 1.45; margin-top: 4px; }
 .title-cover { color: #39d353; font-size: 14px; font-weight: 900; margin-bottom: 10px; text-transform: uppercase;}
 
 /* PHÒNG THÍ NGHIỆM V10 */
@@ -2111,7 +2130,7 @@ function zoneTickets(m) {
         let k = overlapCount(zoneExtra[z].combo, c); hs[z].n++; hs[z].k += k; if (k >= 3) hs[z].k3++;
     }
     ZONE_EXTRA.forEach(z => { if (!zoneExtra[z]) return; let h = hs[z]; zoneExtra[z].holdN = h.n; zoneExtra[z].expK = h.n ? h.k / h.n : 36 / type; zoneExtra[z].p3 = h.n ? h.k3 / h.n : 0; });
-    return { zonePicks: zonePicks, zoneExtra: zoneExtra, cuts: cuts };
+    return { zonePicks: zonePicks, zoneExtra: zoneExtra, cuts: cuts, pct: topPct };
 }
 
 // ------------------------- ĐỘNG CƠ DỰ ĐOÁN -------------------------
@@ -2208,7 +2227,7 @@ function runEngine(dataDesc, type, targetDate, probe) {
     }
 
     return {
-        m: m, topHigh: topHigh, topMid: topMid, bottomLow: bottomLow, anneal: anneal, cover: cover, fairPct: fairPct, zonePicks: zonePicks, zoneExtra: zt.zoneExtra,
+        m: m, topHigh: topHigh, topMid: topMid, bottomLow: bottomLow, anneal: anneal, cover: cover, fairPct: fairPct, zonePicks: zonePicks, zoneExtra: zt.zoneExtra, zonePct: zt.pct,
         probeS: probeS, rank: Math.min(higher + 1, totalValid), totalValid: totalValid,
         execTime: ((performance.now() - tStart) / 1000).toFixed(2)
     };
@@ -2283,7 +2302,7 @@ function zoneBar(zone, rec) {         // thanh 5 ô: ● = khu của kỳ vừa 
 // Đối chiếu kỳ mới nhất: dựng lại đúng mô hình + các vé của app TRƯỚC khi có kết quả kỳ đó, rồi so với bộ số thật
 const CHECK_KEY = 'vietlott_ai_check_';
 let checkTimer = null;
-function latestCheckKey(type, data) { return [APP_BUILD, type, data[0].date, data[0].numbers.join('-'), data.length].join('|'); }
+function latestCheckKey(type, data) { return [APP_BUILD, type, data[0].date, data[0].numbers.join('-'), data.length, birthSig()].join('|'); }
 function computeLatestCheck(type, data) {
     let latest = data[0], nums = latest.numbers, old = data.slice(1);
     let sum = { key: latestCheckKey(type, data), type: type, date: latest.date, nums: nums, total: nums.reduce((a, b) => a + b, 0) };
@@ -2299,6 +2318,12 @@ function computeLatestCheck(type, data) {
         Object.assign({ name: `⭐ Dãy chốt theo khu (${pk.zone === null ? '—' : 'Khu ' + (pk.zone + 1)})` }, bestTicket(pk.zone === null ? [] : res.zonePicks[pk.zone].slice(0, 1), nums)),
         Object.assign({ name: '🎯 Dãy riêng Khu 4' }, bestTicket(res.zoneExtra && res.zoneExtra[3] ? [res.zoneExtra[3]] : [], nums)),
         Object.assign({ name: '🎯 Dãy riêng Khu 5' }, bestTicket(res.zoneExtra && res.zoneExtra[4] ? [res.zoneExtra[4]] : [], nums)),
+        ...(function () {
+            const prof = birthProfile(getBirth()), pt = personalTickets(m, prof, old[0] ? old[0].numbers : []), rows = [];
+            const one = (name, c) => { if (c) rows.push(Object.assign({ name: name }, bestTicket([{ combo: c }], nums))); };
+            one('🧮 Dãy toán tối ưu (Bayes)', pt.bayes); one('🔮 Dãy hợp mệnh', pt.menh); one('💰 Dãy ít người trùng', pt.rare); one('🌟 Dãy tổng hợp', pt.mix);
+            return rows;
+        })(),
         Object.assign({ name: '🏆 Vùng đỉnh (5 vé)' }, bestTicket(res.topHigh, nums)),
         Object.assign({ name: '⚖️ Vùng trung vị (5 vé)' }, bestTicket(res.topMid, nums)),
         Object.assign({ name: '💀 Vùng hạ vị (5 vé)' }, bestTicket(res.bottomLow, nums)),
@@ -2404,6 +2429,494 @@ function zoneAdviceHtml(res) {
     </div>`;
 }
 
+// =========================================================================
+// KHỐI TỔNG HỢP: TOÁN · VẬT LÝ · TÂM LINH
+//  (1) 9 phép thử tìm quy luật (thống kê + vật lý máy quay), p-value hiệu chuẩn bằng mô phỏng Monte Carlo
+//  (2) Lá số cá nhân: âm lịch, Tứ trụ, nạp âm, cung phi Bát trạch, ngày quay hợp/kỵ tuổi, số hợp mệnh (3 trường phái)
+//  (3) Bốn dãy: toán tối ưu (Bayes) · hợp mệnh · ít người trùng · tổng hợp
+// Ngày giờ sinh chỉ lưu trong trình duyệt của máy (localStorage), không nằm trong file HTML.
+// =========================================================================
+
+// ---------- Lịch âm Việt Nam: thuật toán Hồ Ngọc Đức, múi giờ +7 ----------
+const TZ_VN = 7;
+function jdFromDateG(dd, mm, yy) {
+    let a = Math.floor((14 - mm) / 12), y = yy + 4800 - a, m = mm + 12 * a - 3;
+    let jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+    if (jd < 2299161) jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+    return jd;
+}
+function newMoonJD(k) {
+    const T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = Math.PI / 180;
+    let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+    Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+    const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+    const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+    let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+    C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
+    C1 = C1 - 0.0004 * Math.sin(dr * 3 * Mpr);
+    C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
+    C1 = C1 - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
+    C1 = C1 - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+    C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+    const deltat = T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3
+                           : -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return Jd1 + C1 - deltat;
+}
+function sunLongRad(jd) {                       // kinh độ Mặt Trời (radian, 0..2π) tại thời điểm jd (UT)
+    const T = (jd - 2451545.0) / 36525, T2 = T * T, dr = Math.PI / 180;
+    const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+    const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+    let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+    DL += (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+    const L = (L0 + DL) * dr;
+    return L - Math.PI * 2 * Math.floor(L / (Math.PI * 2));
+}
+const sunSector = dayNumber => Math.floor(sunLongRad(dayNumber - 0.5 - TZ_VN / 24) / Math.PI * 6);
+const newMoonDay = k => Math.floor(newMoonJD(k) + 0.5 + TZ_VN / 24);
+function lunarMonth11(yy) {
+    const off = jdFromDateG(31, 12, yy) - 2415021, k = Math.floor(off / 29.530588853);
+    let nm = newMoonDay(k);
+    if (sunSector(nm) >= 9) nm = newMoonDay(k - 1);
+    return nm;
+}
+function leapMonthOffset(a11) {
+    const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+    let last = 0, i = 1, arc = sunSector(newMoonDay(k + i));
+    do { last = arc; i++; arc = sunSector(newMoonDay(k + i)); } while (arc !== last && i < 14);
+    return i - 1;
+}
+function solarToLunar(dd, mm, yy) {
+    const dayNumber = jdFromDateG(dd, mm, yy), k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
+    let monthStart = newMoonDay(k + 1);
+    if (monthStart > dayNumber) monthStart = newMoonDay(k);
+    let a11 = lunarMonth11(yy), b11 = a11, lunarYear;
+    if (a11 >= monthStart) { lunarYear = yy; a11 = lunarMonth11(yy - 1); }
+    else { lunarYear = yy + 1; b11 = lunarMonth11(yy + 1); }
+    const lunarDay = dayNumber - monthStart + 1, diff = Math.floor((monthStart - a11) / 29);
+    let leap = false, lunarMonth = diff + 11;
+    if (b11 - a11 > 365) {
+        const lmd = leapMonthOffset(a11);
+        if (diff >= lmd) { lunarMonth = diff + 10; if (diff === lmd) leap = true; }
+    }
+    if (lunarMonth > 12) lunarMonth -= 12;
+    if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
+    return { d: lunarDay, m: lunarMonth, y: lunarYear, leap: leap };
+}
+
+// ---------- Lục thập hoa giáp, nạp âm, cung phi Bát trạch ----------
+const NAP_AM = ['Hải Trung Kim', 'Lư Trung Hỏa', 'Đại Lâm Mộc', 'Lộ Bàng Thổ', 'Kiếm Phong Kim', 'Sơn Đầu Hỏa', 'Giản Hạ Thủy', 'Thành Đầu Thổ',
+    'Bạch Lạp Kim', 'Dương Liễu Mộc', 'Tuyền Trung Thủy', 'Ốc Thượng Thổ', 'Tích Lịch Hỏa', 'Tùng Bách Mộc', 'Trường Lưu Thủy', 'Sa Trung Kim',
+    'Sơn Hạ Hỏa', 'Bình Địa Mộc', 'Bích Thượng Thổ', 'Kim Bạch Kim', 'Phú Đăng Hỏa', 'Thiên Hà Thủy', 'Đại Trạch Thổ', 'Thoa Xuyến Kim',
+    'Tang Đố Mộc', 'Đại Khê Thủy', 'Sa Trung Thổ', 'Thiên Thượng Hỏa', 'Thạch Lựu Mộc', 'Đại Hải Thủy'];
+const NAP_AM_HANH = [3, 1, 0, 2, 3, 1, 4, 2, 3, 0, 4, 2, 1, 0, 4, 3, 1, 0, 2, 3, 1, 4, 2, 3, 0, 4, 2, 1, 0, 4];   // theo HANH: 0 Mộc … 4 Thủy
+const napAmIdx = (can, chi) => Math.floor((((can * 6 - chi * 5) % 60) + 60) % 60 / 2);
+const QUAI_NAME = ['', 'Khảm', 'Khôn', 'Chấn', 'Tốn', '', 'Càn', 'Đoài', 'Cấn', 'Ly'];
+const QUAI_HANH = [null, 4, 2, 0, 0, null, 3, 3, 2, 1];
+const LAC_THU_HANH = [null, 4, 2, 0, 0, 2, 3, 3, 2, 1];      // số 1..9 theo Lạc Thư: 1 Thủy, 2 Thổ, 3-4 Mộc, 5 Thổ, 6-7 Kim, 8 Thổ, 9 Hỏa
+function cungPhi(lunarYear, male) {
+    let r = male ? (11 - lunarYear % 9) % 9 : (lunarYear % 9 + 4) % 9;
+    if (r === 0) r = 9;
+    if (r === 5) r = male ? 2 : 8;                             // số 5 (trung cung): nam ký Khôn, nữ ký Cấn
+    return r;
+}
+const ccName = (can, chi) => CAN[can] + ' ' + CHI[chi];
+
+// ---------- Hồ sơ ngày giờ sinh (chỉ lưu trên máy) ----------
+const BIRTH_KEY = 'vietlott_ai_birth';
+function getBirth() {
+    try { const b = JSON.parse(localStorage.getItem(BIRTH_KEY) || 'null'); return b && b.d && b.m && b.y ? b : null; } catch (e) { return null; }
+}
+function birthSig() { const b = getBirth(); return b ? [b.d, b.m, b.y, b.hh, b.mi, b.sex].join('-') : ''; }
+function birthProfile(b) {
+    if (!b) return null;
+    const lun = solarToLunar(b.d, b.m, b.y);
+    const jdn = jdFromDateG(b.d, b.m, b.y), dayJdn = b.hh >= 23 ? jdn + 1 : jdn;      // giờ Tý từ 23h tính sang ngày mới
+    const Ldeg = sunLongRad(jdn - 0.5 + (b.hh + b.mi / 60 - TZ_VN) / 24) * 180 / Math.PI;
+    const mIdx = Math.floor((((Ldeg - 315) % 360) + 360) % 360 / 30);                   // 0 = tháng Dần (từ tiết Lập Xuân)
+    const by = (b.m <= 2 && mIdx >= 10) ? b.y - 1 : b.y;                                // năm Bát tự đổi ở Lập Xuân
+    const yCan = ((by + 6) % 10 + 10) % 10, yChi = ((by + 8) % 12 + 12) % 12;
+    const mCan = ((yCan % 5) * 2 + 2 + mIdx) % 10, mChi = (mIdx + 2) % 12;
+    const dCan = (dayJdn + 9) % 10, dChi = (dayJdn + 1) % 12;
+    const hChi = Math.floor((b.hh + 1) / 2) % 12, hCan = ((dCan % 5) * 2 + hChi) % 10;
+    const ly = lun.y, ayCan = ((ly + 6) % 10 + 10) % 10, ayChi = ((ly + 8) % 12 + 12) % 12;  // tuổi theo năm âm lịch (đổi ở Tết)
+    const na = napAmIdx(ayCan, ayChi), male = b.sex !== 'nu', cung = cungPhi(ly, male);
+    const pillars = [[yCan, yChi], [mCan, mChi], [dCan, dChi], [hCan, hChi]];
+    const counts = [0, 0, 0, 0, 0]; pillars.forEach(p => { counts[CAN_HANH[p[0]]]++; counts[CHI_HANH[p[1]]]++; });
+    return { b: b, lun: lun, pillars: pillars, lunarMonthCC: [(ly * 12 + lun.m + 3) % 10, (lun.m + 1) % 12],
+             ayCan: ayCan, ayChi: ayChi, na: na, menhHanh: NAP_AM_HANH[na], cung: cung, cungHanh: QUAI_HANH[cung],
+             dongTu: [1, 3, 4, 9].indexOf(cung) !== -1, counts: counts, male: male };
+}
+
+// ---------- Số hợp mệnh: 3 trường phái phổ biến, mỗi trường phái bỏ 1 phiếu (+1 hợp, −1 kỵ) ----------
+//  (1) theo cung phi (số gốc 1–9 theo Lạc Thư)  (2) theo mệnh nạp âm (Lạc Thư)  (3) theo mệnh nạp âm (Hà Đồ, đuôi số)
+//  Hợp = cùng hành hoặc hành sinh ra hành đích; kỵ = hành khắc hành đích.
+function elemVote(e, target) {
+    if (e === target || (e + 1) % 5 === target) return 1;
+    if ((e + 2) % 5 === target) return -1;
+    return 0;
+}
+function fengScore(n, prof) {
+    const dr = 1 + (n - 1) % 9;
+    return elemVote(LAC_THU_HANH[dr], prof.cungHanh) + elemVote(LAC_THU_HANH[dr], prof.menhHanh) + elemVote(NUM_HANH[n % 10], prof.menhHanh);
+}
+function luckyDigits(hanh, system) {        // các chữ số hợp / kỵ để hiển thị
+    const hop = [], ky = [];
+    if (system === 'hado') { for (let d = 0; d <= 9; d++) { const v = elemVote(NUM_HANH[d], hanh); if (v > 0) hop.push(d); if (v < 0) ky.push(d); } }
+    else { for (let d = 1; d <= 9; d++) { const v = elemVote(LAC_THU_HANH[d], hanh); if (v > 0) hop.push(d); if (v < 0) ky.push(d); } }
+    return { hop: hop, ky: ky };
+}
+
+// ---------- Ngày quay hợp / kỵ tuổi ----------
+const PHA_SET = new Set(['0-9', '3-6', '5-8', '2-11', '1-4', '7-10']);
+const HINH_SET = new Set(['0-3', '2-5', '5-8', '2-8', '1-10', '7-10', '1-7', '4-4', '6-6', '9-9', '11-11']);
+const chiKey = (a, b) => Math.min(a, b) + '-' + Math.max(a, b);
+function dayVsAge(di, prof) {
+    let pts = 0; const why = [], a = di.chi, b = prof.ayChi;
+    if (a !== b && (a - b + 12) % 4 === 0) { pts += 2; why.push('Tam hợp'); }
+    if ((a + b) % 12 === 1) { pts += 2; why.push('Lục hợp'); }
+    if (Math.abs(a - b) === 6) { pts -= 2; why.push('Lục xung'); }
+    if ((a + b) % 12 === 7) { pts -= 1; why.push('Lục hại'); }
+    if (PHA_SET.has(chiKey(a, b))) { pts -= 1; why.push('Lục phá'); }
+    if (HINH_SET.has(chiKey(a, b))) { pts -= 1; why.push('Tương hình'); }
+    const c1 = di.can, c2 = prof.ayCan, e1 = CAN_HANH[c1], e2 = CAN_HANH[c2];
+    if (Math.abs(c1 - c2) === 5) { pts += 1; why.push('Can hợp'); }
+    else if (c1 % 2 === c2 % 2 && ((e1 + 2) % 5 === e2 || (e2 + 2) % 5 === e1)) { pts -= 1; why.push('Can xung'); }
+    const dn = NAP_AM_HANH[napAmIdx(c1, a)];
+    if ((dn + 1) % 5 === prof.menhHanh) { pts += 1; why.push('nạp âm ngày sinh mệnh'); }
+    else if ((dn + 2) % 5 === prof.menhHanh) { pts -= 1; why.push('nạp âm ngày khắc mệnh'); }
+    const label = pts >= 3 ? 'Rất hợp tuổi' : (pts >= 1 ? 'Hợp tuổi' : (pts === 0 ? 'Bình thường' : (pts === -1 ? 'Hơi kỵ tuổi' : 'Kỵ tuổi')));
+    return { pts: pts, why: why, label: label, napAm: NAP_AM[napAmIdx(c1, a)] };
+}
+
+// ---------- Độ phổ biến ước tính của 1 bộ số (lý thuyết trò chơi: tránh phải chia Jackpot) ----------
+// Theo các nghiên cứu hành vi người chơi xổ số (Lotto Hà Lan 6/45, Lotto Anh 6/49, ...): người ta hay chọn số ngày sinh 1–31, tháng 1–12,
+// số 7, số "đẹp", dãy cách đều, và rải số đều khắp bảng; rất ít người chọn số liền nhau hay dồn cụm. Kỳ vừa về: người chơi thường xuyên
+// né, người chơi thỉnh thoảng lại hay chọn → cộng nhẹ. Điểm càng cao = càng nhiều người chọn. Không đổi khả năng trúng, chỉ đổi số người chia.
+const LUCKY_VN = new Set([6, 8, 9, 38, 39]);
+function consecPairs(arr) { let s = 0; for (let i = 1; i < arr.length; i++) if (arr[i] - arr[i - 1] === 1) s++; return s; }
+function numPop(n, lastSet) { return (n <= 31 ? 1 : 0) + (n <= 12 ? 0.5 : 0) + (n === 7 ? 0.5 : 0) + (LUCKY_VN.has(n) ? 0.3 : 0) + (lastSet && lastSet.has(n) ? 0.3 : 0); }
+function popularityOf(c, lastSet) {
+    let s = 0;
+    for (const n of c) s += numPop(n, lastSet);
+    const d = []; for (let i = 1; i < c.length; i++) d.push(c[i] - c[i - 1]);
+    s -= 0.3 * consecPairs(c);                                            // số liền nhau: ít người chọn
+    let run = 1, best = 1, eq = 0;
+    for (let i = 1; i < d.length; i++) { if (d[i] === d[i - 1]) { run++; eq++; if (run > best) best = run; } else run = 1; }
+    if (best + 1 >= 4) s += 1.5 + 0.5 * (best + 1 - 4);                    // dãy cách đều từ 4 số: rất phổ biến
+    s += 0.2 * eq;
+    const mean = d.reduce((a, b) => a + b, 0) / d.length, sd = Math.sqrt(d.reduce((a, b) => a + (b - mean) * (b - mean), 0) / d.length);
+    s += Math.max(0, 1 - sd / mean);                                      // rải đều khắp bảng: phổ biến; dồn cụm: hiếm
+    if (c.every(n => n % 5 === 0)) s += 0.5;
+    return s;
+}
+const POP_REF = {};
+function popPercentLess(s, N, lastSet) {      // % vé chọn ngẫu nhiên PHỔ BIẾN HƠN bộ này (càng cao càng ít người trùng)
+    const key = N + '|' + Array.from(lastSet || []).sort((a, b) => a - b).join('-');
+    if (!POP_REF[key]) {
+        const rng = mulberry32((0x5EED + N) >>> 0), arr = [];
+        for (let i = 0; i < 20000; i++) arr.push(popularityOf(randCombo(N, rng), lastSet));
+        POP_REF[key] = arr;
+    }
+    let gt = 0, eq = 0; for (const v of POP_REF[key]) { if (v > s + 1e-9) gt++; else if (Math.abs(v - s) <= 1e-9) eq++; }
+    return 100 * (gt + 0.5 * eq) / POP_REF[key].length;
+}
+
+// ---------- Bốn dãy ----------
+function pickGreedy(order) {        // lấy lần lượt theo thứ tự ưu tiên, giữ không quá 3 cặp số liền nhau
+    const out = [];
+    for (const n of order) {
+        if (out.length === 6) break;
+        const t = out.concat([n]).sort((a, b) => a - b);
+        if (consecPairs(t) > 3) continue;
+        out.push(n);
+    }
+    return out.length === 6 ? out.sort((a, b) => a - b) : null;
+}
+function enumBest6(pool, objective) {   // vét cạn mọi bộ 6 số trong pool, lấy bộ có mục tiêu (so theo thứ tự ưu tiên) lớn nhất
+    const p = pool.slice().sort((a, b) => a - b), P = p.length;
+    if (P < 6) return null;
+    let best = null, bestV = null;
+    const better = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] > b[i] + 1e-9) return true; if (a[i] < b[i] - 1e-9) return false; } return false; };
+    for (let i1 = 0; i1 < P - 5; i1++) for (let i2 = i1 + 1; i2 < P - 4; i2++) for (let i3 = i2 + 1; i3 < P - 3; i3++)
+    for (let i4 = i3 + 1; i4 < P - 2; i4++) for (let i5 = i4 + 1; i5 < P - 1; i5++) for (let i6 = i5 + 1; i6 < P; i6++) {
+        const t = [p[i1], p[i2], p[i3], p[i4], p[i5], p[i6]];
+        if (consecPairs(t) > 3) continue;
+        const v = objective(t);
+        if (bestV === null || better(v, bestV)) { bestV = v; best = t; }
+    }
+    return best;
+}
+function personalTickets(m, prof, lastNums) {
+    const N = m.type, L = m.L, nums = [], lastSet = new Set(lastNums || []);
+    for (let n = 1; n <= N; n++) nums.push(n);
+    const llr = c => comboLLR(c[0], c[1], c[2], c[3], c[4], c[5], m);
+    const out = { lastSet: lastSet };
+    // ① Toán tối ưu (Bayes): 6 số có xác suất cao nhất theo mô hình → số khớp kỳ vọng cao nhất THEO MÔ HÌNH
+    out.bayes = pickGreedy(nums.slice().sort((a, b) => (L[b] - L[a]) || (a - b)));
+    // ③ Ít người trùng: bộ ít phổ biến nhất; hòa thì lấy bộ mô hình chấm cao nhất
+    const pool3 = nums.slice().sort((a, b) => (numPop(a, lastSet) - numPop(b, lastSet)) || (L[b] - L[a]) || (a - b)).slice(0, 18);
+    out.rare = enumBest6(pool3, c => [-popularityOf(c, lastSet), llr(c)]);
+    if (prof) {
+        const fs = new Array(N + 1).fill(0); for (const n of nums) fs[n] = fengScore(n, prof);
+        out.fs = fs;
+        // ② Hợp mệnh × toán: ưu tiên điểm hợp mệnh, cùng điểm thì lấy số mô hình chấm cao hơn
+        out.menh = pickGreedy(nums.slice().sort((a, b) => (fs[b] - fs[a]) || (L[b] - L[a]) || (a - b)));
+        // ④ Tổng hợp: chỉ dùng số hợp mệnh (điểm ≥ 1) → ít phổ biến nhất → hợp mệnh nhất → mô hình chấm cao nhất
+        const pool4 = nums.filter(n => fs[n] >= 1).sort((a, b) => (numPop(a, lastSet) - numPop(b, lastSet)) || (fs[b] - fs[a]) || (L[b] - L[a]) || (a - b)).slice(0, 18);
+        out.mix = enumBest6(pool4, c => [-popularityOf(c, lastSet), c.reduce((s, n) => s + fs[n], 0), llr(c)]);
+    }
+    return out;
+}
+
+// ---------- 9 phép thử tìm quy luật (p-value hiệu chuẩn bằng mô phỏng máy quay công bằng) ----------
+const RAND_SIMS = 300, RAND_NULL = {}, RAND_KEY = 'vietlott_ai_rand_';
+const RAND_TESTS = [
+    ['Bóng / lồng quay lệch (tần suất)', 'Vật lý: số nóng, số lạnh'],
+    ['Tổng 6 số lệch chuẩn', 'Vật lý: máy ưu tiên số nhỏ hoặc lớn'],
+    ['Khoảng cách giữa các lần về', 'Số gan, số "đến hạn"'],
+    ['Lặp lại từ kỳ trước', 'Lặp số, chuỗi Markov'],
+    ['Cặp số hay đi cùng nhau', 'Cặp số, bộ đôi'],
+    ['Số liền nhau trong 1 kỳ', 'Dãy liền'],
+    ['Ngũ hành theo Can ngày quay', 'Số hợp / kỵ Thiên Can ngày'],
+    ['Ngũ hành theo Chi ngày quay', 'Số hợp / kỵ Địa Chi ngày'],
+    ['Chu kỳ (phổ Fourier)', 'Số về theo chu kỳ cố định']
+];
+function randNull(N) {
+    if (RAND_NULL[N]) return RAND_NULL[N];
+    const K = 6, C = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
+    const tot = C(N, K);
+    // tổng 6 số: phân phối chính xác (quy hoạch động), chia 10 nhóm gần đều
+    const maxS = K * N, ds = []; for (let k = 0; k <= K; k++) ds.push(new Float64Array(maxS + 1)); ds[0][0] = 1;
+    for (let n = 1; n <= N; n++) for (let k = K; k >= 1; k--) for (let s = maxS; s >= n; s--) ds[k][s] += ds[k - 1][s - n];
+    const sumBin = new Int16Array(maxS + 1), sumP = [0]; let b = 0;
+    for (let s = 0; s <= maxS; s++) { sumBin[s] = b; sumP[b] += ds[K][s] / tot; if (sumP[b] >= 0.1 && b < 9) { b++; sumP.push(0); } }
+    // khoảng cách giữa 2 lần về của 1 số: phân phối hình học q = 6/N, chia ~10 nhóm
+    const q = K / N, gapBinOf = new Int16Array(4001), gapP = []; let prevF = 0, target = 0.1, gb = 0;
+    for (let g = 1; g <= 4000; g++) {
+        gapBinOf[g] = gb; const F = 1 - Math.pow(1 - q, g);
+        if (gb < 9 && F >= target - 1e-12) { gapP.push(F - prevF); prevF = F; gb++; while (target <= F + 1e-12) target += 0.1; }
+    }
+    gapP.push(1 - prevF);
+    // số trùng với kỳ trước (siêu bội) và số cặp liền nhau trong 1 kỳ: phân phối chính xác
+    const ov = []; for (let k = 0; k <= K; k++) ov.push(C(K, k) * C(N - K, K - k) / tot);
+    const co = []; for (let j = 0; j <= 5; j++) co.push(C(N - 5, K - j) * C(5, j) / tot);
+    RAND_NULL[N] = { sumBin: sumBin, sumP: sumP, gapBinOf: gapBinOf, gapP: gapP,
+        ovP: [ov[0], ov[1], ov[2], 1 - ov[0] - ov[1] - ov[2]], coP: [co[0], co[1], 1 - co[0] - co[1]], pPair: C(N - 2, K - 2) / tot };
+    return RAND_NULL[N];
+}
+function randStats(draws, N, dcan, dchi, nul) {
+    const T = draws.length, K = 6, W = N + 1;
+    const cnt = new Float64Array(W), last = new Int32Array(W).fill(-1), prev = new Uint8Array(W), pair = new Float64Array(W * W);
+    const sumO = new Float64Array(nul.sumP.length), gapO = new Float64Array(nul.gapP.length), ovO = new Float64Array(4), coO = new Float64Array(3);
+    const canO = new Float64Array(5), chiO = new Float64Array(5);
+    let nGap = 0, nOv = 0, nDay = 0;
+    for (let t = 0; t < T; t++) {
+        const d = draws[t]; let s = 0, ov = 0;
+        for (let i = 0; i < K; i++) {
+            const n = d[i]; s += n; cnt[n]++;
+            if (last[n] >= 0) { const g = t - last[n]; gapO[g <= 4000 ? nul.gapBinOf[g] : nul.gapP.length - 1]++; nGap++; }
+            last[n] = t;
+            if (prev[n]) ov++;
+            for (let j = i + 1; j < K; j++) pair[n * W + d[j]]++;
+        }
+        sumO[nul.sumBin[s]]++;
+        if (t > 0) { ovO[ov < 3 ? ov : 3]++; nOv++; }
+        const cp = (d[1] - d[0] === 1) + (d[2] - d[1] === 1) + (d[3] - d[2] === 1) + (d[4] - d[3] === 1) + (d[5] - d[4] === 1);
+        coO[cp < 2 ? cp : 2]++;
+        if (dcan[t] >= 0) {
+            for (let i = 0; i < K; i++) { const e = NUM_HANH[d[i] % 10]; canO[REL_OF_DIFF[(e - dcan[t] + 5) % 5]]++; chiO[REL_OF_DIFF[(e - dchi[t] + 5) % 5]]++; }
+            nDay++;
+        }
+        if (t > 0) { const pd = draws[t - 1]; for (let i = 0; i < K; i++) prev[pd[i]] = 0; }
+        for (let i = 0; i < K; i++) prev[d[i]] = 1;
+    }
+    const chi2 = (O, P, n) => { let x = 0; for (let i = 0; i < O.length; i++) { const E = n * P[i]; if (E > 0) x += (O[i] - E) * (O[i] - E) / E; } return x; };
+    const E1 = T * K / N; let x1 = 0; for (let n = 1; n <= N; n++) x1 += (cnt[n] - E1) * (cnt[n] - E1) / E1;
+    const Ep = T * nul.pPair; let x5 = 0;
+    for (let a = 1; a < N; a++) for (let b = a + 1; b <= N; b++) { const o = pair[a * W + b]; x5 += (o - Ep) * (o - Ep) / Ep; }
+    const u5 = [0.2, 0.2, 0.2, 0.2, 0.2];
+    return [x1, chi2(sumO, nul.sumP, T), chi2(gapO, nul.gapP, nGap), chi2(ovO, nul.ovP, nOv), x5, chi2(coO, nul.coP, T),
+            nDay ? chi2(canO, u5, nDay * K) : 0, nDay ? chi2(chiO, u5, nDay * K) : 0];
+}
+function fftInPlace(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+        let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+        if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+        const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+        for (let i = 0; i < n; i += len) {
+            let cr = 1, ci = 0;
+            for (let j = 0; j < h; j++) {
+                const a = i + j, b = a + h, vr = re[b] * cr - im[b] * ci, vi = re[b] * ci + im[b] * cr;
+                re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+                const ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr;
+            }
+        }
+    }
+}
+function fourierTest(draws, N) {       // kiểm định g của Fisher cho từng số, hiệu chỉnh Šidák cho N số
+    const T = draws.length; let M = 1; while (M * 2 <= T) M *= 2;
+    if (M < 128) return null;
+    const start = T - M, m = M / 2 - 1, re = new Float64Array(M), im = new Float64Array(M);
+    const member = new Uint8Array(M * (N + 1));
+    for (let t = 0; t < M; t++) for (const n of draws[start + t]) member[t * (N + 1) + n] = 1;
+    let best = { g: 0, n: 0, period: 0 };
+    for (let n = 1; n <= N; n++) {
+        let mean = 0; for (let t = 0; t < M; t++) { re[t] = member[t * (N + 1) + n]; mean += re[t]; }
+        mean /= M; for (let t = 0; t < M; t++) { re[t] -= mean; im[t] = 0; }
+        fftInPlace(re, im);
+        let sum = 0, mx = 0, arg = 1;
+        for (let k = 1; k <= m; k++) { const I = re[k] * re[k] + im[k] * im[k]; sum += I; if (I > mx) { mx = I; arg = k; } }
+        const g = sum > 0 ? mx / sum : 0;
+        if (g > best.g) best = { g: g, n: n, period: M / arg };
+    }
+    const pOne = Math.min(1, m * Math.pow(1 - best.g, m - 1));
+    return { p: 1 - Math.pow(1 - pOne, N), n: best.n, period: best.period, M: M };
+}
+function randKeyOf(type, data) { return [APP_BUILD, type, data.length, data[0].date, data[0].numbers.join('-'), RAND_SIMS].join('|'); }
+function runRandTests(type, data) {
+    const N = type, nul = randNull(N), src = data.slice(0, 3000).reverse(), T = src.length;
+    const draws = src.map(x => x.numbers.slice().sort((a, b) => a - b));
+    const dcan = new Int8Array(T), dchi = new Int8Array(T);
+    src.forEach((x, t) => { const di = dayInfo(x.date); dcan[t] = di ? di.canHanh : -1; dchi[t] = di ? di.chiHanh : -1; });
+    const obs = randStats(draws, N, dcan, dchi, nul);
+    const rng = mulberry32((T * 2654435761 + N * 97 + draws[T - 1].reduce((a, b) => a * 31 + b, 7)) >>> 0);
+    const ge = new Array(obs.length).fill(0), sim = [], perm = [];
+    for (let t = 0; t < T; t++) sim.push([0, 0, 0, 0, 0, 0]);
+    for (let n = 1; n <= N; n++) perm.push(n);
+    for (let s = 0; s < RAND_SIMS; s++) {
+        for (let t = 0; t < T; t++) {
+            const d = sim[t];
+            for (let i = 0; i < 6; i++) { const j = i + Math.floor(rng() * (N - i)), tmp = perm[i]; perm[i] = perm[j]; perm[j] = tmp; d[i] = perm[i]; }
+            for (let i = 1; i < 6; i++) { const v = d[i]; let j = i - 1; while (j >= 0 && d[j] > v) { d[j + 1] = d[j]; j--; } d[j + 1] = v; }
+        }
+        const st = randStats(sim, N, dcan, dchi, nul);
+        for (let i = 0; i < obs.length; i++) if (st[i] >= obs[i] - 1e-9) ge[i]++;
+    }
+    const ps = ge.map(g => (1 + g) / (RAND_SIMS + 1));
+    const four = fourierTest(draws, N);
+    ps.push(four ? four.p : 1);
+    return { key: randKeyOf(type, data), type: type, T: T, sims: RAND_SIMS, p: ps, four: four };
+}
+let randTimer = null;
+function randTestsHtml(r) {
+    if (!r) return `<div class="zone-note">⏳ Đang chạy 9 phép thử tìm quy luật...</div>`;
+    const k = r.p.length, alpha = 0.05 / k;
+    const strong = [], weak = [];
+    r.p.forEach((p, i) => { if (p < alpha) strong.push(RAND_TESTS[i][0]); else if (p < 0.05) weak.push(RAND_TESTS[i][0]); });
+    const head = strong.length === 0
+        ? `✅ <b>${k}/${k} phép thử: không thấy quy luật nào đủ mạnh để dự đoán.</b>` + (weak.length ? ` <span style="color:#8b949e;">(${weak.length} nghi vấn nhẹ, chưa đủ khi tính đủ ${k} phép thử)</span>` : '')
+        : `⚠️ <b>${strong.length} phép thử thấy dấu hiệu quy luật:</b> ${strong.join(', ')}`;
+    const rows = r.p.map((p, i) => {
+        const v = p < alpha ? '<span class="pill g">Có quy luật</span>' : (p < 0.05 ? '<span class="pill y">Nghi vấn</span>' : '<span class="pill n">Ngẫu nhiên</span>');
+        const extra = (i === 8 && r.four) ? `<br><span style="color:#8b949e;">mạnh nhất: số ${pad2(r.four.n)}, chu kỳ ~${r.four.period.toFixed(1)} kỳ (${r.four.M} kỳ gần nhất)</span>` : '';
+        return `<tr><td><b>${RAND_TESTS[i][0]}</b><br><span style="color:#8b949e;">${RAND_TESTS[i][1]}</span>${extra}</td><td class="num">${fmtP(p)}</td><td>${v}</td></tr>`;
+    }).join('');
+    return `<div class="sx-sum">${head}</div>
+        <details><summary>Xem ${k} phép thử (${r.T} kỳ, mỗi phép so với ${r.sims} lịch sử mô phỏng máy quay công bằng)</summary>
+        <table class="zone-table"><tr><th>Phép thử</th><th class="num">p</th><th>Kết luận</th></tr>${rows}</table>
+        <div class="zone-note">p = xác suất một máy quay hoàn toàn công bằng cho ra kết quả "lạ" ít nhất như dữ liệu thật. Thử cùng lúc ${k} phép nên phải p &lt; ${alpha.toFixed(4)} mới coi là có quy luật thật. Một cách dự đoán chỉ có cơ sở khi phép thử tương ứng báo "Có quy luật".</div>
+        </details>`;
+}
+function scheduleRandTests(type, data) {
+    clearTimeout(randTimer); randTimer = null;
+    const box = document.getElementById('rndBox'); if (!box) return;
+    if (data.length < 60) { box.innerHTML = `<div class="zone-note">Cần từ 60 kỳ trở lên để chạy các phép thử.</div>`; return; }
+    const key = randKeyOf(type, data); let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(RAND_KEY + type) || 'null'); } catch (e) {}
+    if (cached && cached.key === key) { box.innerHTML = randTestsHtml(cached); return; }
+    box.innerHTML = randTestsHtml(null);
+    randTimer = setTimeout(() => {
+        randTimer = null;
+        const r = runRandTests(type, data);
+        try { localStorage.setItem(RAND_KEY + type, JSON.stringify(r)); } catch (e) {}
+        const b2 = document.getElementById('rndBox');
+        if (b2 && parseInt(document.getElementById('gameType').value) === type) b2.innerHTML = randTestsHtml(r);
+    }, 90);
+}
+
+// ---------- Giao diện khối tổng hợp ----------
+function birthFormHtml(b) {
+    return `<div class="sx-form">
+        <div class="zone-note" style="margin-top:0;">Nhập ngày giờ sinh <b>dương lịch</b>. Chỉ lưu trong trình duyệt của máy này, không nằm trong file app.</div>
+        <div class="sx-form-row">
+            <input id="bDate" placeholder="Ngày sinh (dd/mm/yyyy)" value="${b ? pad2(b.d) + '/' + pad2(b.m) + '/' + b.y : ''}">
+            <input id="bTime" placeholder="Giờ sinh (hh:mm)" value="${b ? pad2(b.hh) + ':' + pad2(b.mi) : ''}">
+            <select id="bSex"><option value="nam"${b && b.sex === 'nu' ? '' : ' selected'}>Nam</option><option value="nu"${b && b.sex === 'nu' ? ' selected' : ''}>Nữ</option></select>
+            <button onclick="saveBirthForm()">Lưu</button>
+        </div>
+    </div>`;
+}
+function saveBirthForm() {
+    const ds = normalizeToDDMMYYYY(document.getElementById('bDate').value.trim());
+    const tm = document.getElementById('bTime').value.trim().match(/^(\d{1,2})\s*[:hH\.]?\s*(\d{1,2})?/);
+    if (!ds) { alert('Ngày sinh chưa đúng (dd/mm/yyyy).'); return; }
+    if (!tm || +tm[1] > 23 || (tm[2] && +tm[2] > 59)) { alert('Giờ sinh chưa đúng (vd 09:15).'); return; }
+    const p = ds.split('.').map(Number);
+    if (p[2] < 1900 || p[2] > 2100) { alert('Năm sinh phải trong khoảng 1900–2100.'); return; }
+    localStorage.setItem(BIRTH_KEY, JSON.stringify({ d: p[0], m: p[1], y: p[2], hh: +tm[1], mi: tm[2] ? +tm[2] : 0, sex: document.getElementById('bSex').value }));
+    schedulePredict();
+}
+function editBirth() { const el = document.getElementById('birthEdit'); if (el) el.innerHTML = birthFormHtml(getBirth()); }
+function profileHtml(prof, m) {
+    const p = prof.pillars, cn = prof.counts, b = prof.b;
+    const minC = Math.min.apply(null, cn), weak = HANH.filter((h, i) => cn[i] === minC);
+    const sys = [['cung ' + QUAI_NAME[prof.cung], luckyDigits(prof.cungHanh, 'lac')], ['mệnh ' + HANH[prof.menhHanh], luckyDigits(prof.menhHanh, 'lac')], ['Hà Đồ (đuôi số)', luckyDigits(prof.menhHanh, 'hado')]];
+    const fs = []; for (let n = 1; n <= m.type; n++) fs.push([n, fengScore(n, prof)]);
+    const tier = s => fs.filter(x => x[1] === s).map(x => pad2(x[0])).join(' ');
+    // ngày quay hợp / kỵ tuổi: 3 kỳ tới của loại vé đang xem
+    let days = [], d = m.targetDate;
+    for (let i = 0; i < 3 && d; i++) { const di = dayInfo(d); if (di) days.push([d, di, dayVsAge(di, prof)]); d = nextDrawDate(d, m.type); }
+    const dayRows = days.map(x => `<div class="sx-day ${x[2].pts > 0 ? 'good' : (x[2].pts < 0 ? 'bad' : '')}"><b>${THU[x[1].dow]} ${x[0]}</b> · ngày ${CAN[x[1].can]} ${CHI[x[1].chi]} (${x[2].napAm}) → <b>${x[2].label}</b>${x[2].why.length ? ' <span style="color:#8b949e;">(' + x[2].why.join(', ') + ')</span>' : ''}</div>`).join('');
+    return `<div class="sx-chart">
+        <div><b>${pad2(b.d)}/${pad2(b.m)}/${b.y} ${pad2(b.hh)}:${pad2(b.mi)} · ${prof.male ? 'Nam' : 'Nữ'}</b> · âm lịch ${prof.lun.d}/${prof.lun.m}${prof.lun.leap ? ' nhuận' : ''} năm ${ccName(prof.ayCan, prof.ayChi)} · giờ ${CHI[p[3][1]]} <a href="#" onclick="editBirth(); return false;" style="color:#58a6ff;">Sửa</a></div>
+        <div>Tứ trụ: năm <b>${ccName(p[0][0], p[0][1])}</b> · tháng <b>${ccName(prof.lunarMonthCC[0], prof.lunarMonthCC[1])}</b>${(prof.lunarMonthCC[0] !== p[1][0] || prof.lunarMonthCC[1] !== p[1][1]) ? ' (theo tiết khí: ' + ccName(p[1][0], p[1][1]) + ')' : ''} · ngày <b>${ccName(p[2][0], p[2][1])}</b> · giờ <b>${ccName(p[3][0], p[3][1])}</b></div>
+        <div>Ngũ hành 8 chữ: ${HANH.map((h, i) => h + ' ' + cn[i]).join(' · ')}${minC === 0 ? ' — thiếu ' + weak.join(', ') : ' — yếu nhất: ' + weak.join(', ')}</div>
+        <div>Mệnh: <b>${NAP_AM[prof.na]}</b> (${HANH[prof.menhHanh]}) · Cung phi: <b>${QUAI_NAME[prof.cung]}</b> (${HANH[prof.cungHanh]}) — ${prof.dongTu ? 'Đông' : 'Tây'} tứ mệnh</div>
+        <div>Số hợp theo ${sys.map(s => s[0] + ': ' + s[1].hop.join(', ') + (s[1].ky.length ? ' (kỵ ' + s[1].ky.join(', ') + ')' : '')).join(' · ')}</div>
+        <div>Điểm hợp mệnh (3 trường phái cộng lại): <b>+3:</b> ${tier(3) || '—'} · <b>+2:</b> ${tier(2) || '—'}</div>
+        <div class="lab-h" style="margin-top:8px;">Ngày quay sắp tới với tuổi ${ccName(prof.ayCan, prof.ayChi)}</div>${dayRows}
+        <div id="birthEdit"></div>
+    </div>`;
+}
+function ticketCardHtml(icon, title, how, c, res, lastSet, fs) {
+    if (!c) return '';
+    const m = res.m, pExp = c.reduce((s, n) => s + m.p[n], 0), sc = comboLLR(c[0], c[1], c[2], c[3], c[4], c[5], m);
+    const pct = res.zonePct ? res.zonePct(sc) : null, lessPop = popPercentLess(popularityOf(c, lastSet), m.type, lastSet);
+    const feng = fs ? c.reduce((s, n) => s + fs[n], 0) : null;
+    return `<div class="sx-card">
+        <div class="sx-title">${icon} ${title}</div>
+        <div class="sx-main">${fmtCombo(c)}</div>
+        <div class="sx-how">${how}</div>
+        <div class="sx-meta">Mô hình: kỳ vọng khớp ${pExp.toFixed(2)} số${pct !== null ? ' · Khu ' + (Math.min(4, Math.floor(pct / 20)) + 1) : ''} · ít phổ biến hơn ${lessPop.toFixed(0)}% vé ngẫu nhiên${feng !== null ? ' · hợp mệnh ' + (feng > 0 ? '+' : '') + feng : ''}</div>
+    </div>`;
+}
+function synthBlockHtml(res) {
+    const m = res.m, type = m.type, prof = birthProfile(getBirth());
+    const lastNums = []; for (let n = 1; n <= type; n++) if (m.prevFlag[n]) lastNums.push(n);
+    const pt = personalTickets(m, prof, lastNums), base = 36 / type;
+    const cards = [
+        ticketCardHtml('🧮', 'Toán tối ưu (Bayes)', `6 số có xác suất cao nhất theo mô hình 12 tín hiệu. Ngẫu nhiên: ${base.toFixed(2)} số.`, pt.bayes, res, pt.lastSet, pt.fs),
+        prof ? ticketCardHtml('🔮', 'Hợp mệnh × toán', 'Số hợp mệnh nhất (3 trường phái cộng điểm); cùng điểm thì lấy số mô hình chấm cao hơn.', pt.menh, res, pt.lastSet, pt.fs) : '',
+        ticketCardHtml('💰', 'Ít người trùng', 'Đi ngược thói quen số đông: né số ngày sinh 1–31, số 7, số đẹp, dãy cách đều; chuộng số lớn, số liền nhau, dồn cụm (ít ai chọn). Nếu trúng Jackpot sẽ ít người chia.', pt.rare, res, pt.lastSet, pt.fs),
+        prof ? ticketCardHtml('🌟', 'Tổng hợp', 'Chỉ dùng số hợp mệnh → chọn bộ ít người trùng nhất → hợp mệnh nhất → mô hình chấm cao nhất.', pt.mix, res, pt.lastSet, pt.fs) : ''
+    ].join('');
+    return `
+    <div class="block-synth">
+        <div class="title-synth">🧭 TỔNG HỢP: TOÁN · VẬT LÝ · TÂM LINH</div>
+        <div class="lab-h" style="margin-top:0;">🧪 Toán &amp; vật lý: 9 phép thử tìm quy luật trong ${GAME_NAME[type]}</div>
+        <div id="rndBox"><div class="zone-note">⏳ Đang chạy 9 phép thử tìm quy luật...</div></div>
+        <div class="lab-h">🔮 Lá số của bạn</div>
+        ${prof ? profileHtml(prof, m) : birthFormHtml(null)}
+        <div class="lab-h">🎯 Bốn dãy cho kỳ ${m.targetDate}</div>
+        <div class="sx-grid">${cards}</div>
+        <div class="zone-note">Không yếu tố nào ở khối này làm thay đổi xác suất trúng: mỗi bộ số vẫn có đúng 1/${(type === 45 ? 8145060 : 28989675).toLocaleString()} cơ hội trúng Jackpot. Dãy "ít người trùng" chỉ giúp nếu trúng Jackpot thì ít phải chia. Sau mỗi kỳ, app chấm các dãy này ở phần "Kỳ vừa về".</div>
+    </div>`;
+}
+
 function removeItemExact(type, date){
     if(!confirm(`Xóa kỳ quay ngày ${date}?`)) return;
     let data=JSON.parse(localStorage.getItem(KEY)||'[]');
@@ -2438,7 +2951,7 @@ function predictDataBtn() {
 
     if(data.length < 10){
         box.innerHTML=`<span style="color:#ff7b72">Cần ít nhất 10 kỳ để kích hoạt.</span>`;
-        clearTimeout(checkTimer); checkTimer = null; document.getElementById('backtestReport').style.display = 'none'; return;
+        clearTimeout(checkTimer); checkTimer = null; clearTimeout(randTimer); randTimer = null; document.getElementById('backtestReport').style.display = 'none'; return;
     }
 
     let auto = nextDrawDate(data[0].date, type);
@@ -2454,6 +2967,7 @@ function predictDataBtn() {
     renderPrediction(res, data.length);
     renderHeatMapModel(res.m);
     scheduleLatestCheck(type, data);
+    scheduleRandTests(type, data);
 }
 
 function fmtP(p) { return p < 0.001 ? '< 0.001' : p.toFixed(3); }
@@ -2536,6 +3050,8 @@ function renderPrediction(res, totalDraws) {
     </div>
 
     ${zoneAdviceHtml(res)}
+
+    ${synthBlockHtml(res)}
 
     <div class="block-top">
         <div class="title-top">🏆 1. VÙNG CỘNG HƯỞNG ĐỈNH (Pool 32 số, mỗi vé khác nhau ≥ 2 số)</div>
@@ -2663,7 +3179,7 @@ function exportData() {
 // =========================================================================
 // TỰ CẬP NHẬT KẾT QUẢ: tải file kết quả công khai (thu tự động từ vietlott.vn mỗi ngày) rồi gộp vào kho trong máy
 // =========================================================================
-const APP_BUILD = '17.11.2026 · bản 9';
+const APP_BUILD = '26.11.2026 · bản 10';
 const SYNC_SRC = {
     45: 'https://raw.githubusercontent.com/vietvudanh/vietlott-data/main/data/power645.jsonl',
     55: 'https://raw.githubusercontent.com/vietvudanh/vietlott-data/main/data/power655.jsonl'
